@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RitmoRoom</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #0b0b0f;
+      color: #f5f5f7;
+    }
+    main {
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 32px;
+    }
+    input, textarea, button {
+      width: 100%;
+      margin: 6px 0;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+    }
+    button {
+      background: linear-gradient(90deg,#ff7b00,#ff0080);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      padding: 12px;
+      border-radius: 14px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<main>
+  <h1>RitmoRoom</h1>
+  <p>Post the vibe. Catch the rhythm.</p>
+
+  <!-- AUTH -->
+  <div class="card">
+    <input id="email" placeholder="Email" />
+    <input id="password" type="password" placeholder="Password" />
+    <button onclick="signup()">Sign Up</button>
+    <button onclick="login()">Login</button>
+    <button onclick="logout()">Logout</button>
+    <p id="userStatus"></p>
+  </div>
+
+  <!-- POST -->
+  <div class="card">
+    <textarea id="postText" placeholder="Share a vibe..."></textarea>
+    <button onclick="createPost()">Post</button>
+  </div>
+
+  <!-- FEED -->
+  <div id="feed"></div>
+</main>
+
+<!-- FIREBASE SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+  import {
+    getAuth,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  import {
+    getFirestore,
+    collection,
+    addDoc,
+    serverTimestamp,
+    onSnapshot,
+    query,
+    orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+  // 🔴 REPLACE THESE WITH YOUR FIREBASE KEYS
+  const firebaseConfig = {
+    apiKey: "PASTE_YOUR_API_KEY",
+    authDomain: "PASTE_YOUR_AUTH_DOMAIN",
+    projectId: "PASTE_YOUR_PROJECT_ID",
+    storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
+    messagingSenderId: "PASTE_YOUR_SENDER_ID",
+    appId: "PASTE_YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  window.signup = () =>
+    createUserWithEmailAndPassword(auth, email.value, password.value);
+
+  window.login = () =>
+    signInWithEmailAndPassword(auth, email.value, password.value);
+
+  window.logout = () => signOut(auth);
+
+  window.createPost = async () => {
+    if (!auth.currentUser) return alert("Login first");
+    await addDoc(collection(db, "posts"), {
+      uid: auth.currentUser.uid,
+      text: postText.value,
+      createdAt: serverTimestamp()
+    });
+    postText.value = "";
+  };
+
+  onAuthStateChanged(auth, user => {
+    userStatus.innerText = user ? `Logged in as ${user.email}` : "Not logged in";
+  });
+
+  const feedRef = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+  onSnapshot(feedRef, snap => {
+    feed.innerHTML = "";
+    snap.forEach(doc => {
+      const d = doc.data();
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerText = d.text;
+      feed.appendChild(div);
+    });
+  });
+</script>
+
+</body>
+</html>
